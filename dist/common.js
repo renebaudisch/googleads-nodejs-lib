@@ -54,6 +54,7 @@ const PROXY_CONFIG_KEY = 'proxy_config';
 const NODE_VERSION = `Node.js/${process.version}`;
 const OAUTH2_INSTALLED_APP_KEYS = ['client_id', 'client_secret', 'refresh_token'];
 const OAUTH2_SERVICE_ACCT_KEYS = ['path_to_private_key_file'];
+const OAUTH2_SERVICE_ACCT_INLINE_KEYS = ['service_account_key'];
 const OAUTH2_SERVICE_ACCT_KEYS_OPTIONAL = ['delegated_account'];
 exports.ENABLE_COMPRESSION_KEY = 'enable_compression';
 exports.CUSTOM_HEADERS_KEY = 'custom_http_headers';
@@ -123,10 +124,22 @@ class CommonClient {
     }
 }
 exports.CommonClient = CommonClient;
-function loadFromString(yamlDoc, productYamlKey, requiredClientValues, optionalProductValues) {
-    const data = yaml.load(yamlDoc) || {};
+function loadFromString(configDoc, productYamlKey, requiredClientValues, optionalProductValues) {
+    let data;
+    try {
+        data = JSON.parse(configDoc);
+    }
+    catch (jsonError) {
+        try {
+            data = yaml.load(configDoc) || {};
+        }
+        catch (yamlError) {
+            throw new errors_1.GoogleAdsValueError('Configuration string could not be parsed as JSON or YAML. ' +
+                'Please ensure the format is valid.');
+        }
+    }
     if (data.dfp) {
-        throw new errors_1.GoogleAdsValueError('Please replace the "dfp" key in the configuration YAML string with ' +
+        throw new errors_1.GoogleAdsValueError('Please replace the "dfp" key in the configuration with ' +
             '"ad_manager" to fix this issue.');
     }
     const productData = data[productYamlKey];
@@ -139,9 +152,13 @@ function loadFromString(yamlDoc, productYamlKey, requiredClientValues, optionalP
     includeUtilitiesInUserAgent(data[UTILITY_REGISTER_YAML_KEY] !== false);
     const originalKeys = Object.keys(productData);
     const clientKwargs = {};
+    const toCamelCase = (str) => {
+        return str.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+    };
     try {
         for (const key of requiredClientValues) {
-            clientKwargs[key] = productData[key];
+            const camelKey = toCamelCase(key);
+            clientKwargs[camelKey] = productData[key];
             delete productData[key];
         }
     }
@@ -157,7 +174,8 @@ function loadFromString(yamlDoc, productYamlKey, requiredClientValues, optionalP
     clientKwargs[exports.CUSTOM_HEADERS_KEY] = data[exports.CUSTOM_HEADERS_KEY] || null;
     for (const value of optionalProductValues) {
         if (productData[value] !== undefined) {
-            clientKwargs[value] = productData[value];
+            const camelValue = toCamelCase(value);
+            clientKwargs[camelValue] = productData[value];
             delete productData[value];
         }
     }
@@ -171,19 +189,19 @@ function loadFromStorage(filePath, productYamlKey, requiredClientValues, optiona
     if (!path.isAbsolute(filePath)) {
         resolvedPath = filePath.replace(/^~/, os.homedir());
     }
-    let yamlDoc;
+    let configDoc;
     try {
-        yamlDoc = fs.readFileSync(resolvedPath, 'utf8');
+        configDoc = fs.readFileSync(resolvedPath, 'utf8');
     }
     catch (error) {
-        throw new errors_1.GoogleAdsValueError(`Given yaml file, ${resolvedPath}, could not be opened.`);
+        throw new errors_1.GoogleAdsValueError(`Configuration file at ${resolvedPath} could not be opened.`);
     }
     try {
-        return loadFromString(yamlDoc, productYamlKey, requiredClientValues, optionalProductValues);
+        return loadFromString(configDoc, productYamlKey, requiredClientValues, optionalProductValues);
     }
     catch (error) {
         if (error instanceof errors_1.GoogleAdsValueError) {
-            throw new errors_1.GoogleAdsValueError(`Given yaml file, ${resolvedPath}, could not find some keys. ${error.message}`);
+            throw new errors_1.GoogleAdsValueError(`Configuration file at ${resolvedPath} has issues: ${error.message}`);
         }
         throw error;
     }
@@ -204,6 +222,21 @@ function extractOAuth2Client(productYamlKey, productData, proxyConfig) {
         }
         return client;
     }
+    else if (OAUTH2_SERVICE_ACCT_INLINE_KEYS.every((key) => productData[key])) {
+        const client = new oauth2_1.GoogleServiceAccountClient({
+            key: productData.service_account_key,
+            scope: (0, oauth2_1.getAPIScope)(productYamlKey),
+            subject: productData.delegated_account,
+            proxyConfig: proxyConfig,
+        });
+        for (const key of OAUTH2_SERVICE_ACCT_INLINE_KEYS) {
+            delete productData[key];
+        }
+        for (const key of OAUTH2_SERVICE_ACCT_KEYS_OPTIONAL) {
+            delete productData[key];
+        }
+        return client;
+    }
     else if (OAUTH2_SERVICE_ACCT_KEYS.every((key) => productData[key])) {
         const client = new oauth2_1.GoogleServiceAccountClient({
             keyFile: productData.path_to_private_key_file,
@@ -220,10 +253,11 @@ function extractOAuth2Client(productYamlKey, productData, proxyConfig) {
         return client;
     }
     else {
-        throw new errors_1.GoogleAdsValueError('Your yaml file is incorrectly configured for OAuth2. You need to ' +
-            'specify credentials for either the installed application flow ' +
-            `(${OAUTH2_INSTALLED_APP_KEYS.join(', ')}) or service account flow ` +
-            `(${OAUTH2_SERVICE_ACCT_KEYS.join(', ')}).`);
+        throw new errors_1.GoogleAdsValueError('Your configuration is incorrectly configured for OAuth2. You need to ' +
+            'specify credentials for either:\n' +
+            `  - Installed application flow: ${OAUTH2_INSTALLED_APP_KEYS.join(', ')}\n` +
+            `  - Service account with key file: ${OAUTH2_SERVICE_ACCT_KEYS.join(', ')}\n` +
+            `  - Service account with inline key: ${OAUTH2_SERVICE_ACCT_INLINE_KEYS.join(', ')}`);
     }
 }
 function extractProxyConfig(productYamlKey, proxyConfigData) {

@@ -155,7 +155,8 @@ export class GoogleRefreshTokenClient implements GoogleRefreshableOAuth2Client {
  * Configuration for service account OAuth2 clients.
  */
 export interface ServiceAccountConfig {
-  keyFile: string;
+  keyFile?: string;
+  key?: any; // Direct service account key object
   scope: string;
   subject?: string;
   proxyConfig?: ProxyConfig;
@@ -171,11 +172,27 @@ export class GoogleServiceAccountClient
   private proxyConfig?: ProxyConfig;
 
   constructor(config: ServiceAccountConfig) {
-    this.jwtClient = new JWT({
-      keyFile: config.keyFile,
-      scopes: [config.scope],
-      subject: config.subject,
-    });
+    // Support both keyFile (path to file) and key (direct object)
+    if (config.key) {
+      // Use the key object directly
+      this.jwtClient = new JWT({
+        email: config.key.client_email,
+        key: config.key.private_key,
+        scopes: [config.scope],
+        subject: config.subject,
+      });
+    } else if (config.keyFile) {
+      // Use the key file path
+      this.jwtClient = new JWT({
+        keyFile: config.keyFile,
+        scopes: [config.scope],
+        subject: config.subject,
+      });
+    } else {
+      throw new GoogleAdsValueError(
+        'Either "keyFile" or "key" must be provided for service account authentication.'
+      );
+    }
 
     this.proxyConfig = config.proxyConfig;
   }

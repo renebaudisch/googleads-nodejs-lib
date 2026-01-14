@@ -62,11 +62,24 @@ class GoogleRefreshTokenClient {
 exports.GoogleRefreshTokenClient = GoogleRefreshTokenClient;
 class GoogleServiceAccountClient {
     constructor(config) {
-        this.jwtClient = new google_auth_library_1.JWT({
-            keyFile: config.keyFile,
-            scopes: [config.scope],
-            subject: config.subject,
-        });
+        if (config.key) {
+            this.jwtClient = new google_auth_library_1.JWT({
+                email: config.key.client_email,
+                key: config.key.private_key,
+                scopes: [config.scope],
+                subject: config.subject,
+            });
+        }
+        else if (config.keyFile) {
+            this.jwtClient = new google_auth_library_1.JWT({
+                keyFile: config.keyFile,
+                scopes: [config.scope],
+                subject: config.subject,
+            });
+        }
+        else {
+            throw new errors_1.GoogleAdsValueError('Either "keyFile" or "key" must be provided for service account authentication.');
+        }
         this.proxyConfig = config.proxyConfig;
     }
     async createHttpHeader() {

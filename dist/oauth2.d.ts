@@ -32,7 +32,8 @@ export declare class GoogleRefreshTokenClient implements GoogleRefreshableOAuth2
     refresh(): Promise<void>;
 }
 export interface ServiceAccountConfig {
-    keyFile: string;
+    keyFile?: string;
+    key?: any;
     scope: string;
     subject?: string;
     proxyConfig?: ProxyConfig;

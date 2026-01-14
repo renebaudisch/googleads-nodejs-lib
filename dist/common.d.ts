@@ -29,7 +29,7 @@ export declare class ProxyConfig {
 export declare class CommonClient {
     constructor();
 }
-export declare function loadFromString(yamlDoc: string, productYamlKey: string, requiredClientValues: string[], optionalProductValues: string[]): any;
+export declare function loadFromString(configDoc: string, productYamlKey: string, requiredClientValues: string[], optionalProductValues: string[]): any;
 export declare function loadFromStorage(filePath: string, productYamlKey: string, requiredClientValues: string[], optionalProductValues: string[]): any;
 export declare function includeUtilitiesInUserAgent(value: boolean): void;
 export declare function addToUtilityRegistry(utilityName: string): void;

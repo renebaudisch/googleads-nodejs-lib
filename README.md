@@ -21,8 +21,16 @@ yarn add @googleads/googleads-node-lib
 
 ### 2. Configure authentication
 
-Copy the [googleads.yaml](https://github.com/googleads/googleads-python-lib/blob/main/googleads.yaml)
+You can use either YAML or JSON format for configuration. The library automatically detects the format.
+
+**Option A: YAML Configuration**
+
+Copy the [googleads.yaml](https://github.com/googleads/googleads-python-lib/blob/main/examples-node/googleads.yaml)
 file to your home directory.
+
+**Option B: JSON Configuration**
+
+Create a `googleads.json` file (see [example file](./examples-node/googleads.json) in this repository).
 
 This will be used to store credentials and other settings that can be loaded to initialize a client.
 
@@ -94,17 +102,89 @@ async function getCompanies() {
 
 You can find code examples in the [examples-node](./examples-node) directory of this repository.
 
-## Caching authentication information
+### Available Examples:
 
-The library can load authentication details from a YAML file:
+- **[Get All Companies](./examples-node/get-all-companies.ts)** - Demonstrates pagination and PQL queries
+
+- **[Creative Service with Assets](./examples-node/creative-service-with-assets.ts)** - Shows how to create image creatives with CreativeAsset, including:
+  - Creating image creatives with base64-encoded assets
+  - Working with template creatives and multiple assets
+  - Updating existing creative assets
+  - Reference: [CreativeService.CreativeAsset API](https://developers.google.com/ad-manager/api/reference/v202511/CreativeService.CreativeAsset)
+
+- **[Create HTML5 Creative](./examples-node/create-html5-creative.ts)** - Demonstrates uploading HTML5 creatives from ZIP files:
+  - Upload HTML5 ZIP files as CustomCreative
+  - Work with custom HTML snippets for iframe wrappers
+  - Create responsive creatives with aspect ratios
+  - Update existing HTML5 creatives
+  - Reference: [CreativeService.CustomCreative API](https://developers.google.com/ad-manager/api/reference/v202511/CreativeService.CustomCreative)
+
+See the [examples README](./examples-node/README.md) for detailed documentation on running these examples.
+
+## Configuration: YAML or JSON
+
+The library supports both YAML and JSON configuration formats. The format is automatically detected.
+
+### Loading from YAML or JSON Files
 
 ```typescript
-// Use the default location - your home directory:
+// Load from default location (~/googleads.yaml or ~/googleads.json):
 const client = AdManagerClient.loadFromStorage();
 
-// Or specify a custom path:
+// Or specify a custom path (YAML):
 const client = AdManagerClient.loadFromStorage('/path/to/googleads.yaml');
+
+// Or specify a custom path (JSON):
+const client = AdManagerClient.loadFromStorage('/path/to/googleads.json');
 ```
+
+### Loading from JSON String (Perfect for Database Storage)
+
+```typescript
+// Build configuration from database or other sources
+const config = {
+  ad_manager: {
+    application_name: 'My Application',
+    network_code: '123456789',
+    path_to_private_key_file: '/path/to/service-account-key.json',
+    delegated_account: 'user@example.com'
+  },
+  enable_compression: false
+};
+
+// Load directly from JSON string
+const client = AdManagerClient.loadFromString(JSON.stringify(config));
+```
+
+### JSON Configuration Examples
+
+**Service Account (JSON):**
+```json
+{
+  "ad_manager": {
+    "application_name": "My Application",
+    "network_code": "123456789",
+    "path_to_private_key_file": "/path/to/key.json",
+    "delegated_account": "user@example.com"
+  },
+  "enable_compression": false
+}
+```
+
+**OAuth2 Refresh Token (JSON):**
+```json
+{
+  "ad_manager": {
+    "application_name": "My Application",
+    "network_code": "123456789",
+    "client_id": "your-client-id.apps.googleusercontent.com",
+    "client_secret": "your-client-secret",
+    "refresh_token": "your-refresh-token"
+  }
+}
+```
+
+See the **[Load from JSON example](./examples-node/load-from-json.ts)** for complete examples including multi-tenant database integration.
 
 ## Where do I submit bug reports and/or feature requests?
 
@@ -132,39 +212,6 @@ If you have issues pertaining to a specific API, use the product support forum:
 - v202505
 - v202508
 - v202511
-
-## Migration from Python
-
-This library maintains API compatibility with the Python version where possible. Key differences:
-
-1. **Async/Await**: All API calls are asynchronous and return Promises
-2. **Naming**: Method names use camelCase instead of snake_case
-3. **Imports**: Use ES6/CommonJS imports instead of Python imports
-
-### Example comparison:
-
-**Python:**
-```python
-from googleads import ad_manager
-
-client = ad_manager.AdManagerClient.LoadFromStorage()
-network_service = client.GetService('NetworkService')
-network = network_service.getCurrentNetwork()
-```
-
-**Node.js/TypeScript:**
-```typescript
-import { AdManagerClient } from '@googleads/googleads-node-lib';
-
-const client = AdManagerClient.loadFromStorage();
-const networkService = await client.getService('NetworkService');
-const network = await networkService.getCurrentNetworkAsync();
-```
-
-## Authors
-
-- Original Python library: Mark Saniscalchi, David Wihl, Ben Karl
-- Node.js/TypeScript port: Google Inc.
 
 ## License
 
