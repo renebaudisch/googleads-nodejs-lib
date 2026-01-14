@@ -1,0 +1,18 @@
+{
+  "ad_manager": {
+    "application_name": "INSERT_APPLICATION_NAME_HERE",
+    "network_code": "INSERT_NETWORK_CODE_HERE",
+    "client_id": "INSERT_CLIENT_ID_HERE",
+    "client_secret": "INSERT_CLIENT_SECRET_HERE",
+    "refresh_token": "INSERT_REFRESH_TOKEN_HERE"
+  },
+  "proxy_config": {
+    "http": null,
+    "https": null,
+    "cafile": null,
+    "disable_certificate_validation": false
+  },
+  "enable_compression": false,
+  "custom_http_headers": null,
+  "include_utilities_in_user_agent": true
+}
